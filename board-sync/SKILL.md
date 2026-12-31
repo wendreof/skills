@@ -43,11 +43,14 @@ gh project item-list <number> --owner "@me" --format json
 gh api graphql -f query='mutation { addProjectV2ItemById(input: {projectId: "PVT_...", contentId: "<issue-node-id>"}) { item { id } } }'
 # or: gh project item-add <number> --owner "@me" --url <issue-url>   # if supported by your gh version
 
-# Set Status option
-gh project item-edit --project-id "PVT_..." --item-id "PVTI_..." --field-id "PVTSSF_..." --project-field-option-id <option-id>
+# Set Status option (machine: node ids; --id is the item, not --item-id)
+gh project item-edit --id "PVTI_..." --project-id "PVT_..." --field-id "PVTSSF_..." --single-select-option-id <option-id>
+
+# Or by issue URL + field name (friendlier)
+gh project item-edit 3 --owner "@me" --url "<issue-url>" --field "Status" --value "Done"
 ```
 
-Always quote `"@me"`. Prefer `gh project` / one `gh api graphql` mutation per change over large batch scripts so failures are visible.
+Always quote `"@me"`. Prefer `gh project` with `--url` / `--value` for humans; use `--id` + `--single-select-option-id` for scripts.
 
 ## Sync procedure
 
