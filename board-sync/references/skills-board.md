@@ -2,30 +2,24 @@
 
 Owner `wendreof`, project number **4** ("skills board"), repo `wendreof/skills`. Private project.
 
-**Status vocabulary differs from WealthTrack:** Todo / In Progress / Done — not Research / Plan / Ready.
+**Status vocabulary matches WealthTrack:** Research / Plan / Ready / In progress / Review / Done.
 
 | Token | Value |
 |-------|--------|
 | project id | `PVT_kwHOARECjM4Bxse_` |
 | Status field | `PVTSSF_lAHOARECjM4Bxse_zhvjdhw` |
-| Todo | `f75ad846` |
-| In Progress | `47fc9ee4` |
+| Research | `f75ad846` |
+| Plan | `c2cb936a` |
+| Ready | `8465292d` |
+| In progress | `47fc9ee4` |
+| Review | `ef23dfee` |
 | Done | `98236657` |
 
-## Label → Status (this board)
+## Label → Status (same as default map)
 
-| Issue state | Labels | Board Status |
-|-------------|--------|--------------|
-| closed | any | Done |
-| open | `status:ready` (implemented / waiting merge) or work merged on develop without open PR | Done *or* Todo — prefer **Done** when the skill file is on `develop` |
-| open | work actively being edited | In Progress |
-| open | planned / not started | Todo |
+See `SKILL.md` Mapping — Research / Plan / Ready / In progress / Review / Done.
 
-When syncing with the generic script, map:
-
-- `status:research` / `status:plan` → **Todo**
-- `status:ready` + open PR or active edit → **In Progress**
-- closed or skill already on `develop` and no open PR → **Done**
+Skills already on `develop` with `status:ready` and no open PR → **Done** (closed or merged work).
 
 ## Re-discover
 

@@ -22,7 +22,7 @@ $env:BOARD_OPT_DONE = "65fdb4d1"
 # ... remaining options ...
 ```
 
-For the **skills** board (project 4, Todo/In Progress/Done), see `skills-board.md`.
+For the **skills** board (project 4, same Status vocabulary), see `skills-board.md`.
 
 ## Re-discover
 
