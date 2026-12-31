@@ -1,22 +1,16 @@
-# Board sync script
-
-Dry-run by default; `-Apply` writes Status changes and adds missing issues.
-
-```powershell
 param(
   [Parameter(Mandatory)][int]$ProjectNumber,
   [string]$Owner = "@me",
   [string]$Repo,              # e.g. wendreof/WealthTrack — required to add missing issues
-  [string]$ProjectId,         # optional PVT_... ; discovered if omitted
-  [string]$StatusFieldId,     # optional PVTSSF_... ; discovered if omitted
+  [string]$ProjectId,        # optional PVT_... ; discovered if omitted
+  [string]$StatusFieldId,    # optional PVTSSF_... ; discovered if omitted
   [switch]$Apply
 )
 
 $ErrorActionPreference = "Stop"
-if ($Owner -eq "@me") { $Owner = "@me" }  # keep quoted at call sites
 
-# Discover Status option ids if not provided via env/params — see references
-# Default map used when options match standard names:
+# Optional env overrides (BOARD_OPT_DONE, BOARD_OPT_RESEARCH, BOARD_OPT_PLAN,
+# BOARD_OPT_READY, BOARD_OPT_INPROGRESS, BOARD_OPT_REVIEW); discovered otherwise.
 $optDone = $env:BOARD_OPT_DONE
 $optResearch = $env:BOARD_OPT_RESEARCH
 $optPlan = $env:BOARD_OPT_PLAN
@@ -64,8 +58,6 @@ foreach ($iss in $issues) {
   }
 }
 
-# Closed items on board not in issue list edge case: mark Done if we have state from item — skipped if no Repo
-
 $report | Format-Table -AutoSize
 
 if (-not $Apply) {
@@ -73,18 +65,34 @@ if (-not $Apply) {
   return
 }
 
+# 3. Discover ids when not passed (see references/wealthtrack.md)
+if (-not $ProjectId) {
+  $ProjectId = (gh project view $ProjectNumber --owner $Owner --format json | ConvertFrom-Json).id
+}
+if (-not $StatusFieldId -or -not $optDone) {
+  $fields = gh project field-list $ProjectNumber --owner $Owner --format json | ConvertFrom-Json
+  $status = $fields.fields | Where-Object { $_.name -eq 'Status' }
+  $StatusFieldId = $status.id
+  $byName = @{}
+  foreach ($o in $status.options) { $byName[$o.name] = $o.id }
+  $optDone = $byName['Done']
+  $optResearch = $byName['Research']
+  $optPlan = $byName['Plan']
+  $optReady = $byName['Ready']
+  $optInProgress = $byName['In progress']
+  $optReview = $byName['Review']
+}
+
 foreach ($row in $report) {
   if ($row.Action -eq 'set') {
-    # Map desired name -> option id from env (caller exports after discovery)
     $map = @{ 'Done'=$optDone; 'Research'=$optResearch; 'Plan'=$optPlan; 'Ready'=$optReady; 'In progress'=$optInProgress; 'Review'=$optReview }
     $optId = $map[$row.To]
     if (-not $optId) { Write-Warning "No option id for $($row.To)"; continue }
-    if (-not $ProjectId -or -not $StatusFieldId) { throw "Pass -ProjectId and -StatusFieldId or set after discovery (see references/wealthtrack.md)" }
     gh project item-edit --id $row.Id --project-id $ProjectId --field-id $StatusFieldId --single-select-option-id $optId
   } elseif ($row.Action -eq 'add' -and $Repo) {
     $url = "https://github.com/$Repo/issues/$($row.Number)"
     gh project item-add $ProjectNumber --owner $Owner --url $url
-    # Caller re-runs or follows up to set Status after add returns new item id
+    # Caller re-runs to set Status after add returns the new item id.
   }
 }
 Write-Host "Applied $($report.Count) change(s)."
