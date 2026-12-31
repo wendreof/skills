@@ -1,67 +1,67 @@
 ---
 name: b3-import
-description: Parse B3 investor statement exports (Excel movimentação + negociação, PDF extrato) into WealthTrack ledger entries. Use when implementing or debugging B3 import, discussing movimentacao/negociacao xlsx, or mapping B3 movement types to entry types.
+description: Parse B3 investor statement exports (Excel movimentação and negociação, PDF extrato) into investment ledger entries. Use when implementing or debugging B3 import, discussing movimentacao or negociacao xlsx, or mapping B3 movement types to entry types.
 ---
 
-# B3 import (WealthTrack)
+# B3 import
 
-Issue context: investments-first pivot (#66). Excel is the primary path; PDF is best-effort.
+B3 (Brasil, Bolsa, Balção) investor portal exports. Primary path: **Excel**. PDF is best-effort. Domain mapping targets a ledger with types like buy/sell/dividend/jcp/fii_income (WealthTrack `packages/imports` + `packages/domain`).
 
 ## Exports (investidor.b3.com.br)
 
 | File | Sheet | Role |
 |------|-------|------|
 | `movimentacao-YYYY-MM-DD-*.xlsx` | `Movimentação` | Income, transfers, rights, applications |
-| `negociacao-YYYY-MM-DD-*.xlsx` | `Negociação` | Trades (Compra/Venda) |
-| `movimentacao-*.pdf` | — | Same as Excel movimentação, 42-page layout; accents break naive PDF text extract |
+| `negociacao-YYYY-MM-DD-*.xlsx` | `Negociação` | Trades (Compra / Venda) |
+| `movimentacao-*.pdf` | — | Same as Excel movimentação; naive PDF text extract mangles accents |
 
-Never commit real exports (PII: name, CPF, institutions). Tests use synthetic fixtures only.
+Never commit real exports (PII: name, CPF, account). Tests use synthetic fixtures only. Redact PII in issues and PRs.
 
 ## Excel layouts (confirmed 2026-12-31)
 
-**Movimentação** header row 0:
+**Movimentação** — header row 0:
 
 `Entrada/Saída | Data | Movimentação | Produto | Instituição | Quantidade | Preço unitário | Valor da Operação`
 
-- Dates `DD/MM/YYYY`; amounts plain decimals (`1.21`, `0.203`); `Entrada/Saída` = Credito/Debito.
-- `Produto` = `TICKER - full name`.
-- Rights rows often have ` - ` for price/value.
+- Dates `DD/MM/YYYY`; amounts as plain decimals (`1.21`); `Entrada/Saída` = Credito/Debito
+- `Produto` = `TICKER - full name`
+- Rights rows often have ` - ` for price and value
 
-**Negociação** header row 0:
+**Negociação** — header row 0:
 
 `Data do Negócio | Tipo de Movimentação | Mercado | Prazo/Vencimento | Instituição | Código de Negociação | Quantidade | Preço | Valor`
 
-- `Tipo de Movimentação`: Compra, Venda (and possibly others — count before assuming).
+- `Tipo de Movimentação`: Compra, Venda (count others before assuming a closed set)
 - `Mercado`: Mercado à Vista, Mercado Fracionário, Renda Fixa, …
 
-Parser lives in `packages/imports` (pure TS, no React/Supabase/fetch). Browser loads XLSX/PDF and passes rows in.
+Parser should be pure (no React/network/DB). Browser (or CLI) loads the file and passes rows in.
 
-## Movement → EntryType map (owner D2)
+## Movement → ledger type map
 
-| B3 label | EntryType | Notes |
-|----------|-----------|--------|
+| B3 label | Ledger type | Notes |
+|----------|-------------|--------|
 | Dividendo | `dividend` | |
 | Juros Sobre Capital Próprio | `jcp` | |
-| Rendimento | `fii_income` | B3's broad yield label for FII/ETF |
-| Compra | `buy` | From negociação (and any compra rows) |
+| Rendimento | `fii_income` | Broad FII/ETF yield label on B3 |
+| Compra | `buy` | From negociação |
 | Venda | `sell` | |
-| Aplicação | `application` | **New** type — fixed income in |
-| Resgate | `redemption` | **New** type — fixed income out |
+| Aplicação | `application` | Fixed income in — add type if missing |
+| Resgate | `redemption` | Fixed income out — add type if missing |
 | Transferência - Liquidação | `buy` | Position in at reference price (cost basis); cash may not have moved |
-| Direito de Subscrição | **skip** | Owner D2: do not import |
-| Unknown label | skip + count in report | Do not invent mapping |
+| Direito de Subscrição | **skip** | Do not import (product decision) |
+| Unknown | skip + count in report | Do not invent a mapping |
 
-New types: widen `ledger_entries_type_check`, `EntryType`, `ENTRY_TYPE_LABELS`, portfolio + accrual (application≡buy tranche, redemption≡sell pro-rata).
+If adding `application` / `redemption`: widen DB check constraint, domain union, UI labels; accrual treats application like a buy tranche and redemption like a sell pro-rata reduction.
 
 ## Dedup
 
-- File-level: SHA-256 of file bytes → refuse re-import of identical file.
-- Overlapping date ranges across two exports: define one rule in the plan (prefer: skip rows whose natural key already exists: date+ticker+type+qty+value).
+- File-level: SHA-256 of bytes → refuse identical re-import
+- Row natural key for overlaps: date + ticker + type + quantity + value
 
 ## PDF
 
-`pdf-parse` garbles accents (B3 font cmap). Prefer validating `pdfjs-dist` or `pdftotext -layout` against the real file before committing. Excel first; PDF can be a follow-up if validation fails.
+`pdf-parse` garbles B3 font accents. Validate `pdfjs-dist` or `pdftotext -layout` against a real file before committing to a library. Ship Excel first; PDF can be a follow-up.
 
 ## PII
 
-No holder name, CPF, or full account numbers in git, issues, PRs, or logs. Redact in research comments.
+No holder name, CPF, or full account numbers in git, issues, PRs, CI logs, or screenshots.

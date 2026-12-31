@@ -1,51 +1,55 @@
 ---
 name: rpi-flow
-description: Run WealthTrack's RPI issue workflow (Research → Plan → status:ready → implement → evidence → PR → owner merge → close → ff develop). Use when starting any feature or bugfix in the WealthTrack repo, or when asked about issue status, tracers, or the next gate.
+description: Run an RPI issue workflow (Research → Plan → status:ready → implement → evidence → PR → owner merge → close → ff develop) in any repo that uses it. Use when starting a feature or bugfix under RPI, or when asked about issue status, tracers, or the next gate.
 ---
 
-# RPI flow (WealthTrack)
+# RPI flow
 
-Source of truth: `intent.md` (product) and this cycle. Humans keep every judgment gate. Code never starts without `status:ready`.
+**RPI** = Research → Plan → Implement (with a human at every gate). Source of truth for *product* intent is usually `intent.md` or the issue itself. Code never starts without `status:ready`. One ready tracer at a time.
+
+Adapt names (branch `develop`/`main`, label vocabulary) to the repo; the cycle does not change.
 
 ## Cycle
 
-1. **Research** — issue with `status:research`. Problem, scope options, risks, open decisions. Exit: owner GO / NO-GO.
-2. **Plan** — with GO: acceptance criteria, expected files, tests born red. No product code. Owner applies `status:ready`.
-3. **Implement** — **one** `status:ready` issue at a time. Each step green in Vitest before the next. PR cites `Closes #n`. Evidence comment on the issue (what ran, what proved it).
-4. **Merge** — only when the owner says **"merge it"** (or equivalent). Then: `gh pr merge N --merge`, close is automatic via `Closes #n`, **ff `develop` to main's merge commit and push**.
-5. **Board** — run `board-sync` so the card moves (Done after close).
+1. **Research** — issue labeled `status:research`. Problem, options, risks, open decisions. Exit: owner **GO / NO-GO**.
+2. **Plan** — with GO: acceptance criteria, expected files, tests that prove the work (born red first). No product code. Owner applies **`status:ready`**.
+3. **Implement** — only the current `status:ready` issue. Each step green in the test suite before the next. PR cites `Closes #n`. Evidence comment on the issue (commands run, proving test, notes).
+4. **Merge** — only when the owner says **"merge it"** (or clearly asks to merge). Then merge the PR, ensure the issue closes, **fast-forward the working branch** (usually `develop` → `main` merge commit) and push.
+5. **Board** — run **board-sync** so the card moves (Done after close).
 
-If a finding changes the plan, go back to Research or Plan — do not widen the diff.
+If a finding changes the plan, return to Research or Plan — do not widen the diff mid-implementation.
 
 ## Rules
 
-- Issues/PRs/commits: **EN-US**. UI: **pt-BR**.
-- One tracer (ready issue) in flight; research umbrellas may exist in parallel but do not code them.
+- Issues, PRs, commit messages: **EN-US** (unless the repo says otherwise). App UI language follows the product (WealthTrack: pt-BR).
 - Prefer small tracers with one proving test story over mega-issues.
-- After merge: no leftover `status:ready` issues unless the owner asked for the next one.
+- Research umbrellas may exist in parallel; only one is coded at a time.
+- After merge: no leftover `status:ready` unless the owner asked for the next one.
+- Secrets never enter the repo; CI may scan for them.
 
-## Commands (PowerShell quirks)
+## Typical commands (PowerShell-safe)
 
 ```powershell
-# Body with spaces: always --body-file, never inline --body
+# Multi-line / spaced bodies: always --body-file
 gh issue create --title "..." --label "status:research" --body-file .\tmp-issue.md
-gh issue comment 66 --body-file .\tmp-comment.md
+gh issue comment <n> --body-file .\tmp-comment.md
 gh pr create --title "..." --body-file .\tmp-pr.md
-gh pr merge 65 --merge   # only after owner says "merge it"
+gh pr merge <n> --merge          # only after owner approval
 
-# Labels
-gh issue edit 66 --remove-label status:research --add-label status:plan
+gh issue edit <n> --remove-label status:research --add-label status:plan
 
-# ff develop after merge to main
+# After merge: ff working branch to main
 git fetch origin
 git checkout develop
 git merge --ff-only origin/main
 git push origin develop
 ```
 
-PowerShell: no `||` / `&&` chaining (use `if ($?)`); quote `"@me"`; no inline `--jq` with spaces.
+PowerShell notes: no `||` / `&&` (use `if ($?)`); quote `"@me"`; avoid inline `--jq` with spaces.
 
 ## Gates before PR
+
+Run the repo's own gates (WealthTrack example):
 
 ```powershell
 corepack pnpm install
@@ -53,17 +57,15 @@ corepack pnpm typecheck
 corepack pnpm lint
 corepack pnpm test
 corepack pnpm build
-# secrets must not appear in apps/web
-# CI runs the same + e2e when configured
 ```
 
-MWG: before any HTML/CSS/screen JS, `npx modern-web-guidance@latest search` and `retrieve`.
+Web UI work: before HTML/CSS/screen JS, `npx modern-web-guidance@latest search` and `retrieve` when the repo requires MWG (see AGENTS.md).
 
 ## Evidence comment template
 
 ```markdown
 ## Evidence
-- Commands: typecheck / lint / test / build (counts)
-- Proving test: <name>
-- Notes: <decisions or follow-ups>
+- Commands: <gates run> (pass counts)
+- Proving test: <test name>
+- Notes: <decisions / follow-ups>
 ```

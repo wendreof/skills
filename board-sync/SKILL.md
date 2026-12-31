@@ -1,68 +1,83 @@
 ---
 name: board-sync
-description: Sync GitHub Projects board columns with issue labels and state. Use when the board looks stale, after closing or relabeling issues, before status reviews, or when asked to update/sync the project board.
+description: Sync GitHub Projects board columns with issue labels and state. Use when a project board looks stale, after closing or relabeling issues, before status reviews, or when asked to update or sync the project board.
 ---
 
 # Board sync
 
-Keep the GitHub Projects board honest: column Status must match each issue's `status:*` label and open/closed state.
+Keep a GitHub Projects board honest: the Status column must match each issue's status labels and open/closed state. Works for any owner/repo/project once configured.
 
-## Mapping
+## Mapping (default)
 
-| Issue state | Labels | Board Status |
-|-------------|--------|--------------|
-| open | `status:research` | Research |
-| open | `status:plan` | Plan |
-| open | `status:ready` | Ready |
-| open | `status:ready` + work started (or `status:in_progress` if used) | In progress |
-| open | in PR review | Review |
+| Issue state | Labels (first match wins) | Board Status |
+|-------------|---------------------------|--------------|
 | closed | any | Done |
-| open | no status label | Research (or leave and report) |
+| open | `status:ready` + in PR / `status:in_progress` | In progress |
+| open | in open PR, label `status:review` or PR-linked | Review |
+| open | `status:ready` | Ready |
+| open | `status:plan` | Plan |
+| open | `status:research` or no status label | Research |
 
-Board Status is a separate field from labels — always set both when they drift.
+Board **Status** is a field separate from labels — set both when they drift. Do not invent columns or rename Status options. Sync only moves cards; it never closes or opens issues.
 
-## Commands (PowerShell-safe)
-
-Always quote `"@me"`. Prefer `gh project` over raw GraphQL for edits.
-
-```powershell
-# List items with board Status
-gh project item-list 3 --owner "@me" --limit 50 --format json
-
-# Add an issue to the project (returns item id)
-gh project item-add 3 --owner "@me" --url https://github.com/wendreof/WealthTrack/issues/66
-
-# Set Status option (option ids for WealthTrack project 3)
-# Research=5977e164  Plan=dcbf42ff  Ready=b829fd87
-# In progress=830f55d9  Review=8696a701  Done=65fdb4d1
-gh project item-edit --project-id PVT_kwHOARECjM4AP1wt --item-id <PVTI_...> --field-id PVTSSF_lAHOARECjM4AP1wtzgKHM6s --project-field-option-id 65fdb4d1
-```
-
-Field IDs (owner `wendreof`, project number **3**, title WealthTrack):
-
-- Project id: `PVT_kwHOARECjM4AP1wt`
-- Status field id: `PVTSSF_lAHOARECjM4AP1wtzgKHM6s`
-
-If ids change, re-fetch:
+## Discover config (run once per project)
 
 ```powershell
-gh api graphql -f query='query { viewer { projectV2(number: 3) { id fields(first: 10) { nodes { ... on ProjectV2SingleSelectField { id name options { id name } } } } } } }'
+# Projects for owner (use "@me" quoted in PowerShell)
+gh project list --owner "@me" --format json
+
+# Items + current Status + labels
+gh project item-list <number> --owner "@me" --limit 100 --format json
+
+# Status field id + option ids
+gh api graphql -f query='query { user(login: "<owner>") { projectV2(number: <n>) { id fields(first: 15) { nodes { ... on ProjectV2SingleSelectField { id name options { id name } } } } } } }'
 ```
+
+Record: project id (`PVT_...`), Status field id (`PVTSSF_...`), option ids for Research / Plan / Ready / In progress / Review / Done.
+
+## Commands
+
+```powershell
+# Add issue to project (prints item id PVTI_...)
+gh project item-list <number> --owner "@me" --format json
+gh api graphql -f query='mutation { addProjectV2ItemById(input: {projectId: "PVT_...", contentId: "<issue-node-id>"}) { item { id } } }'
+# or: gh project item-add <number> --owner "@me" --url <issue-url>   # if supported by your gh version
+
+# Set Status option
+gh project item-edit --project-id "PVT_..." --item-id "PVTI_..." --field-id "PVTSSF_..." --project-field-option-id <option-id>
+```
+
+Always quote `"@me"`. Prefer `gh project` / one `gh api graphql` mutation per change over large batch scripts so failures are visible.
 
 ## Sync procedure
 
-1. List project items (number, title, state, board Status, labels).
-2. List open + closed issues in the target repo (`gh issue list --state all --limit 100`).
+1. Snapshot project items: number, title, board Status, labels, item id.
+2. Snapshot issues: `gh issue list --state all --json number,state,labels,title` (and open PRs if you use a Review column).
 3. For each project item:
-   - If issue **closed** and Status ≠ Done → set Done.
-   - If issue **open** and Status ≠ label map → set Status from `status:*` label.
-4. For each **open** issue with a `status:*` label **missing from the project** → `gh project item-add`, then set Status.
-5. Report a short table: what moved, what was added, anything ambiguous (no status label).
+   - issue **closed** and Status ≠ Done → set **Done**
+   - issue **open** and Status ≠ mapped label status → set mapped status
+4. For each **open** issue with a status label **missing from the project** → add item, then set Status.
+5. Report: moves, additions, ambiguous items (no status label / conflicting labels).
 
 ## When to run
 
-- After any issue close, reopen, or `status:*` label change you performed.
-- When the user says the board is stale or asks to sync/update it.
-- Before a planning session that reads the board as source of truth.
+- After any issue close, reopen, or status-label change you performed
+- When the user says the board is stale or asks to sync it
+- Before a planning session that treats the board as source of truth
 
-Do not invent columns or rename Status options. Do not close issues as part of sync — only move cards.
+## Example (WealthTrack)
+
+Owner `wendreof`, repo `wendreof/WealthTrack`, project number **3** ("WealthTrack"):
+
+| Token | Value |
+|-------|--------|
+| project id | `PVT_kwHOARECjM4AP1wt` |
+| Status field | `PVTSSF_lAHOARECjM4AP1wtzgKHM6s` |
+| Research | `5977e164` |
+| Plan | `dcbf42ff` |
+| Ready | `b829fd87` |
+| In progress | `830f55d9` |
+| Review | `8696a701` |
+| Done | `65fdb4d1` |
+
+Re-discover ids if the project fields change; do not assume they are permanent.
