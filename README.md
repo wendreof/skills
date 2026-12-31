@@ -26,6 +26,7 @@ CLAUDE.md / AGENTS.md hold always-on rules for a repo. **Skills** hold *how to r
 | [`rpi-flow`](rpi-flow/SKILL.md) | Any RPI repo | `references/powershell-gh.md`, `references/evidence.md` |
 | [`b3-import`](b3-import/SKILL.md) | B3 / BR investments | `references/excel-layouts.md`, `references/movement-map.md` |
 | [`supabase-migrate`](supabase-migrate/SKILL.md) | Any Supabase repo | commands only (pending set → push → verify) |
+| [`frontend-design`](frontend-design/SKILL.md) | UI design + WealthTrack screens | `references/wealthtrack.md` (brief); forked from anthropics/skills, Apache-2.0 in `LICENSE.txt` |
 
 ### Boards
 
