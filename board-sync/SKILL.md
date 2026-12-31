@@ -54,5 +54,8 @@ Omit `-Apply` for a dry-run report only.
 
 ## Load only if needed
 
-- Known WealthTrack project field ids: `references/wealthtrack.md`
+- Skills board (project 4, Todo/In Progress/Done): `references/skills-board.md`
+- WealthTrack board (project 3, Research/Plan/Ready/…): `references/wealthtrack.md`
 - Raw `gh` / PowerShell pitfalls: `references/powershell-gh.md`
+
+Re-discover field ids with `gh project field-list <n> --owner "@me" --format json` (avoid GraphQL `user(login:)` in PowerShell — quotes get stripped).

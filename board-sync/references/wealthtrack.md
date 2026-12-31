@@ -1,6 +1,8 @@
 # Example: WealthTrack project field ids
 
-Owner `wendreof`, project number **3** ("WealthTrack"), repo `wendreof/WealthTrack`.
+Owner `wendreof`, project number **3** ("WealthTrack"), repo `wendreof/WealthTrack`. Public.
+
+**Status vocabulary:** Research / Plan / Ready / In progress / Review / Done.
 
 | Token | Value |
 |-------|--------|
@@ -20,15 +22,17 @@ $env:BOARD_OPT_DONE = "65fdb4d1"
 # ... remaining options ...
 ```
 
+For the **skills** board (project 4, Todo/In Progress/Done), see `skills-board.md`.
+
 ## Re-discover
 
 ```powershell
 gh project list --owner "@me" --format json
-gh api graphql -f query='query { user(login: "wendreof") { projectV2(number: 3) { id fields(first: 15) { nodes { ... on ProjectV2SingleSelectField { id name options { id name } } } } } } }'
+gh project field-list 3 --owner "@me" --format json
 gh project item-list 3 --owner "@me" --limit 100 --format json
 ```
 
-PowerShell: always quote `"@me"`.
+PowerShell: always quote `"@me"`. Prefer `gh project field-list` over GraphQL `user(login: …)` (quote stripping).
 
 ## Set Status (manual one-off)
 

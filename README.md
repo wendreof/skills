@@ -22,9 +22,18 @@ CLAUDE.md / AGENTS.md hold always-on rules for a repo. **Skills** hold *how to r
 
 | Skill | Portable | Progressive disclosure |
 |-------|----------|------------------------|
-| [`board-sync`](board-sync/SKILL.md) | Any GitHub Project | `scripts/sync.ps1`, `references/wealthtrack.md` |
+| [`board-sync`](board-sync/SKILL.md) | Any GitHub Project | `scripts/sync.ps1`, `references/skills-board.md`, `references/wealthtrack.md` |
 | [`rpi-flow`](rpi-flow/SKILL.md) | Any RPI repo | `references/powershell-gh.md`, `references/evidence.md` |
 | [`b3-import`](b3-import/SKILL.md) | B3 / BR investments | `references/excel-layouts.md`, `references/movement-map.md` |
+
+### Boards
+
+| Project | Number | Status options |
+|---------|--------|----------------|
+| [skills board](https://github.com/users/wendreof/projects/4) | 4 | Todo, In Progress, Done |
+| WealthTrack | 3 | Research, Plan, Ready, In progress, Review, Done |
+
+`board-sync` maps labels to whichever vocabulary the project uses (see each `references/*.md`).
 
 ### Authoring rules (from the skills course)
 
