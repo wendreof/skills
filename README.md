@@ -25,6 +25,7 @@ CLAUDE.md / AGENTS.md hold always-on rules for a repo. **Skills** hold *how to r
 | [`board-sync`](board-sync/SKILL.md) | Any GitHub Project | `scripts/sync.ps1`, `references/skills-board.md`, `references/wealthtrack.md` |
 | [`rpi-flow`](rpi-flow/SKILL.md) | Any RPI repo | `references/powershell-gh.md`, `references/evidence.md` |
 | [`b3-import`](b3-import/SKILL.md) | B3 / BR investments | `references/excel-layouts.md`, `references/movement-map.md` |
+| [`supabase-migrate`](supabase-migrate/SKILL.md) | Any Supabase repo | commands only (pending set → push → verify) |
 
 ### Boards
 
